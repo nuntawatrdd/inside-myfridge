@@ -25,6 +25,10 @@ flowchart LR
 | Cooking | Enter amount **used** per item → deducted from each owner's fridge → saved in history |
 | Units | Stored as `g` or `piece`. `kg` is converted to `g` on input. `g` and `piece` don't convert |
 | Messages | Reply messages only (free, not counted in the LINE quota) |
+| Removing items | Soft delete: "หมดแล้ว / ลบ" sets `qty = 0`. A real DELETE would break `cook_log_items`. Every list hides `qty = 0` |
+| Item actions | Server actions filter by `id` **and** `owner`, so one fridge can't edit the other's rows |
+| Freshness badge | Fridge: <3 days fresh, 3–5 use soon, 6+ old. Freezer: <30 / 30–59 / 60+. Rough rule of thumb, not a food-safety standard |
+| Barcode | Camera scan (native `BarcodeDetector`, or a WASM polyfill on iPhone) → Open Food Facts → fills the add form. User still checks and presses add. Thai coverage is spotty |
 | Imported recipes | TheMealDB, matched by have-it-or-not via `ingredient_aliases` (Thai → English). `pantry_staples` never count as missing. Max 3 missing. Credit TheMealDB in the UI |
 
 ## LINE commands
@@ -51,6 +55,10 @@ help
 | `src/lib/menu.ts` → `recommendMenus` | ✅ done |
 | `src/lib/cook.ts` → `cook` | ✅ done |
 | `recipes` table rows | ✅ 16 dorm recipes in `supabase/seed-recipes.sql` + 790 imported in `supabase/seed-themealdb-*.sql` (200 each) |
+| `src/app/[user]/history` | ✅ cook history (last 50) |
+| `src/app/[user]/settings` | ✅ equipment toggles + Thai → English aliases, shows fridge items with no alias |
+| `src/lib/*.test.ts` | ✅ Vitest: `npm test` |
+| `vercel.json` | ✅ functions run in Tokyo (`hnd1`), next to the database |
 | `scripts/fetch-themealdb.mjs` | ✅ re-download TheMealDB recipes: `node scripts/fetch-themealdb.mjs` |
 
 ## Setup
@@ -66,4 +74,5 @@ help
 
 - Supabase Free pauses a project after ~7 days of low activity (resume from the dashboard).
 - Vercel Hobby is for personal, non-commercial use.
+- Barcode lookup uses Open Food Facts; many Thai products are missing or have no Thai name.
 - No password: anyone who finds the URL or adds the bot can edit the fridges. Accepted for v1.

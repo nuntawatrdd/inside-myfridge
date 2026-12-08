@@ -3,6 +3,7 @@ import type { Username } from "@/lib/users";
 import type { Item } from "@/lib/types";
 import { daysSince, formatQty, freshness, type Freshness } from "@/lib/format";
 import { AddForm } from "./add-form";
+import { ItemRow } from "./item-row";
 
 const BADGE: Record<Freshness, { text: string; cls: string }> = {
   fresh: { text: "สด", cls: "bg-emerald-50 text-emerald-700" },
@@ -73,19 +74,20 @@ function ItemGroup({ title, items }: { title: string; items: Item[] }) {
       <h2 className="text-sm font-medium text-zinc-500">{title} · {items.length}</h2>
       <ul className="divide-y divide-zinc-100 overflow-hidden rounded-2xl border border-zinc-200/70 bg-white shadow-sm">
         {items.map((i) => {
-          const b = BADGE[freshness(i)];
           const d = daysSince(i.added_at);
           return (
-            <li key={i.id} className="flex items-center justify-between gap-3 px-4 py-3">
-              <div>
-                <p className="font-medium">{i.name}</p>
-                <p className="text-sm text-zinc-500">{d === 0 ? "เพิ่มวันนี้" : `เก็บมา ${d} วัน`}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm tabular-nums text-zinc-700">{formatQty(i.qty, i.unit)}</span>
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${b.cls}`}>{b.text}</span>
-              </div>
-            </li>
+            <ItemRow
+              key={i.id}
+              owner={i.owner}
+              id={i.id}
+              name={i.name}
+              qty={i.qty}
+              unit={i.unit}
+              storage={i.storage}
+              qtyText={formatQty(i.qty, i.unit)}
+              ageText={d === 0 ? "เพิ่มวันนี้" : `เก็บมา ${d} วัน`}
+              badge={BADGE[freshness(i)]}
+            />
           );
         })}
       </ul>
