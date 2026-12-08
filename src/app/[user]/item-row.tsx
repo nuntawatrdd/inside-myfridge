@@ -1,0 +1,100 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { updateItem, type ItemState } from "./actions";
+
+type Props = {
+  owner: string;
+  id: number;
+  name: string;
+  qty: number;
+  unit: "g" | "piece";
+  storage: "fridge" | "freezer";
+  qtyText: string;   // "1.5 kg", formatted on the server
+  ageText: string;   // "เก็บมา 3 วัน"
+  badge: { text: string; cls: string };
+};
+
+const field =
+  "h-9 rounded-lg border border-zinc-200 bg-white px-2 text-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15";
+
+// One item in the list. Tap "แก้" to change the amount, move it, or mark it used up.
+export function ItemRow(p: Props) {
+  const [editing, setEditing] = useState(false);
+  const [state, action, pending] = useActionState<ItemState, FormData>(async (prev, form) => {
+    const res = await updateItem(prev, form);
+    if (res.done) setEditing(false);
+    return res;
+  }, {});
+
+  return (
+    <li className="px-4 py-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate font-medium">{p.name}</p>
+          <p className="text-sm text-zinc-500">{p.ageText}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="text-sm tabular-nums text-zinc-700">{p.qtyText}</span>
+          <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${p.badge.cls}`}>{p.badge.text}</span>
+          <button
+            type="button"
+            onClick={() => setEditing((e) => !e)}
+            className="rounded-lg px-2 py-1 text-sm text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-900"
+            aria-expanded={editing}
+          >
+            {editing ? "ปิด" : "แก้"}
+          </button>
+        </div>
+      </div>
+
+      {editing && (
+        <form action={action} className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-zinc-50 p-3">
+          <input type="hidden" name="owner" value={p.owner} />
+          <input type="hidden" name="id" value={p.id} />
+          <input
+            name="qty"
+            type="number"
+            step="any"
+            min="0"
+            defaultValue={p.qty}
+            aria-label="จำนวนที่เหลือ"
+            className={`${field} w-24`}
+          />
+          <select name="unit" defaultValue={p.unit} aria-label="หน่วย" className={field}>
+            {p.unit === "g" ? (
+              <>
+                <option value="g">g</option>
+                <option value="kg">kg</option>
+              </>
+            ) : (
+              <option value="piece">ชิ้น</option>
+            )}
+          </select>
+          <select name="storage" defaultValue={p.storage} aria-label="ที่เก็บ" className={field}>
+            <option value="fridge">🧊 ตู้เย็น</option>
+            <option value="freezer">❄️ ฟรีซ</option>
+          </select>
+          <button
+            disabled={pending}
+            className="h-9 rounded-lg bg-zinc-900 px-3 text-sm text-white transition hover:bg-zinc-700 disabled:opacity-60"
+          >
+            {pending ? "…" : "บันทึก"}
+          </button>
+          <button
+            name="remove"
+            value="1"
+            disabled={pending}
+            onClick={(e) => {
+              if (!confirm(`เอา ${p.name} ออกจากตู้?`)) e.preventDefault();
+            }}
+            className="ml-auto h-9 rounded-lg px-3 text-sm text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+          >
+            หมดแล้ว / ลบ
+          </button>
+          {state.error && <p className="w-full text-sm text-red-700">⚠️ {state.error}</p>}
+        </form>
+      )}
+    </li>
+  );
+}
