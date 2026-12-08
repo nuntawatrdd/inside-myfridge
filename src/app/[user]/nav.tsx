@@ -9,6 +9,7 @@ export function Nav({ user }: { user: string }) {
   const tabs = [
     { href: `/${user}`, label: "🧊 ตู้เย็น", active: path === `/${user}` },
     { href: `/${user}/menu`, label: "🍳 เมนู", active: path.startsWith(`/${user}/menu`) || path.startsWith(`/${user}/cook`) },
+    { href: `/${user}/history`, label: "📖 ประวัติ", active: path.startsWith(`/${user}/history`) },
   ];
 
   return (
