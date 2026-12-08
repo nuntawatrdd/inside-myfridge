@@ -6,9 +6,9 @@ import { AddForm } from "./add-form";
 import { ItemRow } from "./item-row";
 
 const BADGE: Record<Freshness, { text: string; cls: string }> = {
-  fresh: { text: "สด", cls: "bg-emerald-50 text-emerald-700" },
-  soon: { text: "ใช้เร็ว ๆ", cls: "bg-amber-50 text-amber-700" },
-  old: { text: "นานแล้ว", cls: "bg-red-50 text-red-700" },
+  fresh: { text: "สด", cls: "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+  soon: { text: "ใช้เร็ว ๆ", cls: "bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300" },
+  old: { text: "นานแล้ว", cls: "bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-300" },
 };
 
 // My fridge: stats, add form, items grouped by fridge / freezer.
@@ -26,11 +26,11 @@ export default async function FridgePage({ params }: PageProps<"/[user]">) {
     <div className="flex flex-col gap-8">
       <section>
         <h1 className="text-3xl font-semibold tracking-tight">ตู้เย็นของ {user}</h1>
-        <p className="mt-1 text-zinc-500">ของเก่าอยู่บนสุด ใช้ก่อนนะ</p>
+        <p className="mt-1 text-muted">ของเก่าอยู่บนสุด ใช้ก่อนนะ</p>
       </section>
 
       {error && (
-        <p className="rounded-2xl bg-red-50 p-4 text-sm text-red-700">
+        <p className="rounded-2xl bg-red-50 dark:bg-red-500/15 p-4 text-sm text-red-700 dark:text-red-300">
           ⚠️ โหลดข้อมูลไม่ได้: {error.message}
         </p>
       )}
@@ -41,7 +41,7 @@ export default async function FridgePage({ params }: PageProps<"/[user]">) {
         <Stat label="ควรใช้ก่อน" value={urgent} highlight={urgent > 0} />
       </section>
 
-      <section className="rounded-2xl border border-zinc-200/70 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-line bg-card p-5 shadow-sm">
         <h2 className="mb-3 font-medium">เพิ่มของเข้าตู้</h2>
         <AddForm owner={user} />
       </section>
@@ -50,7 +50,7 @@ export default async function FridgePage({ params }: PageProps<"/[user]">) {
       <ItemGroup title="❄️ ช่องฟรีซ" items={freezer} />
 
       {!items.length && !error && (
-        <div className="rounded-2xl border border-dashed border-zinc-300 p-10 text-center text-zinc-500">
+        <div className="rounded-2xl border border-dashed border-line-strong p-10 text-center text-muted">
           ตู้ยังว่างอยู่ ลองเพิ่มของชิ้นแรกดู 🥚
         </div>
       )}
@@ -60,9 +60,9 @@ export default async function FridgePage({ params }: PageProps<"/[user]">) {
 
 function Stat({ label, value, highlight }: { label: string; value: number; highlight?: boolean }) {
   return (
-    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-sm">
-      <p className={`text-2xl font-semibold ${highlight ? "text-amber-600" : ""}`}>{value}</p>
-      <p className="text-sm text-zinc-500">{label}</p>
+    <div className="rounded-2xl border border-line bg-card p-4 shadow-sm">
+      <p className={`text-2xl font-semibold ${highlight ? "text-amber-600 dark:text-amber-400" : ""}`}>{value}</p>
+      <p className="text-sm text-muted">{label}</p>
     </div>
   );
 }
@@ -71,8 +71,8 @@ function ItemGroup({ title, items }: { title: string; items: Item[] }) {
   if (!items.length) return null;
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium text-zinc-500">{title} · {items.length}</h2>
-      <ul className="divide-y divide-zinc-100 overflow-hidden rounded-2xl border border-zinc-200/70 bg-white shadow-sm">
+      <h2 className="text-sm font-medium text-muted">{title} · {items.length}</h2>
+      <ul className="divide-y divide-subtle overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
         {items.map((i) => {
           const d = daysSince(i.added_at);
           return (

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Anuphan } from "next/font/google";
 import "./globals.css";
 
@@ -11,6 +11,16 @@ const anuphan = Anuphan({
 export const metadata: Metadata = {
   title: "Inside My Fridge",
   description: "Shared fridge tracker for bambam and nano",
+  // iPhone "Add to Home Screen": open full-screen like an app.
+  appleWebApp: { capable: true, title: "My Fridge", statusBarStyle: "default" },
+};
+
+// Browser bar color follows light / dark mode (same as the page background).
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f7f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0e0f11" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

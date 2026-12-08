@@ -40,48 +40,48 @@ export default async function HistoryPage({ params }: PageProps<"/[user]/history
     <div className="flex flex-col gap-8">
       <section>
         <h1 className="text-3xl font-semibold tracking-tight">ประวัติการทำอาหาร</h1>
-        <p className="mt-1 text-zinc-500">เดือนนี้ทำไปแล้ว {thisMonth} มื้อ 👏</p>
+        <p className="mt-1 text-muted">เดือนนี้ทำไปแล้ว {thisMonth} มื้อ 👏</p>
       </section>
 
       {error && (
-        <p className="rounded-2xl bg-red-50 p-4 text-sm text-red-700">⚠️ โหลดข้อมูลไม่ได้: {error.message}</p>
+        <p className="rounded-2xl bg-red-50 dark:bg-red-500/15 p-4 text-sm text-red-700 dark:text-red-300">⚠️ โหลดข้อมูลไม่ได้: {error.message}</p>
       )}
 
       <ol className="flex flex-col gap-3">
         {logs.map((l) => (
-          <li key={l.id} className="flex gap-4 rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-sm">
+          <li key={l.id} className="flex gap-4 rounded-2xl border border-line bg-card p-4 shadow-sm">
             {l.recipes?.image_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={`${l.recipes.image_url}/small`} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
             ) : (
-              <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-zinc-100 text-2xl">🍳</div>
+              <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-subtle text-2xl">🍳</div>
             )}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 {l.recipes ? (
-                  <Link href={`/${user}/cook/${l.recipes.id}`} className="font-medium hover:text-emerald-700">
+                  <Link href={`/${user}/cook/${l.recipes.id}`} className="font-medium hover:text-emerald-700 dark:hover:text-emerald-300">
                     {l.recipes.name_th ?? l.recipes.name}
                   </Link>
                 ) : (
                   <span className="font-medium">(สูตรถูกลบ)</span>
                 )}
-                <span className="text-xs text-zinc-500">{dateFmt.format(new Date(l.cooked_at))}</span>
+                <span className="text-xs text-muted">{dateFmt.format(new Date(l.cooked_at))}</span>
               </div>
-              <p className="mt-1 text-sm text-zinc-500">
+              <p className="mt-1 text-sm text-muted">
                 {l.cook_log_items.length
                   ? l.cook_log_items
                       .map((x) => `${x.items?.name ?? "?"} ${formatQty(Number(x.qty_used), x.unit)}${l.combined && x.items ? ` (${x.items.owner})` : ""}`)
                       .join(" · ")
                   : "ไม่ได้หักของจากตู้"}
               </p>
-              {l.combined && <span className="mt-1 inline-block rounded-full bg-violet-50 px-2 py-0.5 text-xs text-violet-700">🔀 รวมสองตู้</span>}
+              {l.combined && <span className="mt-1 inline-block rounded-full bg-violet-50 dark:bg-violet-500/15 px-2 py-0.5 text-xs text-violet-700 dark:text-violet-300">🔀 รวมสองตู้</span>}
             </div>
           </li>
         ))}
       </ol>
 
       {!logs.length && !error && (
-        <div className="rounded-2xl border border-dashed border-zinc-300 p-10 text-center text-zinc-500">
+        <div className="rounded-2xl border border-dashed border-line-strong p-10 text-center text-muted">
           ยังไม่เคยทำอะไรเลย ไปดู <Link href={`/${user}/menu`} className="underline">เมนูแนะนำ</Link> กัน
         </div>
       )}

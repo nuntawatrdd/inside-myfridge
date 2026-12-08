@@ -5,7 +5,7 @@ import { addItem, lookupBarcode, type AddState } from "./actions";
 import { Scanner } from "./scanner";
 
 const field =
-  "h-11 rounded-xl border border-zinc-200 bg-white px-3 text-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15";
+  "h-11 rounded-xl border border-line bg-card px-3 text-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15";
 
 export function AddForm({ owner }: { owner: string }) {
   const [state, action, pending] = useActionState<AddState, FormData>(addItem, {});
@@ -57,7 +57,7 @@ export function AddForm({ owner }: { owner: string }) {
             disabled={looking}
             title="สแกนบาร์โค้ด"
             aria-label="สแกนบาร์โค้ด"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-zinc-200 bg-white text-lg transition hover:border-zinc-300 disabled:opacity-50"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line bg-card text-lg transition hover:border-line-strong disabled:opacity-50"
           >
             {looking ? "…" : "📷"}
           </button>
@@ -76,21 +76,21 @@ export function AddForm({ owner }: { owner: string }) {
 
       <button
         disabled={pending}
-        className="h-11 rounded-xl bg-zinc-900 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:opacity-60"
+        className="h-11 rounded-xl bg-btn text-sm font-medium text-btn-ink transition hover:bg-btn-hover disabled:opacity-60"
       >
         {pending ? "กำลังเพิ่ม…" : "+ เพิ่มเข้าตู้"}
       </button>
 
       {scanMsg && (
-        <p className={`rounded-xl px-3 py-2 text-sm ${scanMsg.ok ? "bg-sky-50 text-sky-800" : "bg-amber-50 text-amber-800"}`}>
+        <p className={`rounded-xl px-3 py-2 text-sm ${scanMsg.ok ? "bg-sky-50 dark:bg-sky-500/15 text-sky-800 dark:text-sky-200" : "bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-200"}`}>
           {scanMsg.ok ? "📦" : "🤷"} {scanMsg.text}
         </p>
       )}
       {state.error && (
-        <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">⚠️ {state.error}</p>
+        <p className="rounded-xl bg-red-50 dark:bg-red-500/15 px-3 py-2 text-sm text-red-700 dark:text-red-300">⚠️ {state.error}</p>
       )}
       {state.added && !pending && (
-        <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700">✓ เพิ่ม {state.added} แล้ว</p>
+        <p className="rounded-xl bg-emerald-50 dark:bg-emerald-500/15 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">✓ เพิ่ม {state.added} แล้ว</p>
       )}
 
       {scanning && <Scanner onDetected={onDetected} onClose={() => setScanning(false)} />}

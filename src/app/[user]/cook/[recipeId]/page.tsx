@@ -8,7 +8,7 @@ import { loadIngredientThai } from "@/lib/menu-data";
 import type { Item, Recipe, UsedIngredient } from "@/lib/types";
 import { SubmitButton } from "./submit-button";
 
-const card = "rounded-2xl border border-zinc-200/70 bg-white p-5 shadow-sm";
+const card = "rounded-2xl border border-line bg-card p-5 shadow-sm";
 
 // "Cook this": enter how much of each item was USED, then deduct it from the fridge(s).
 export default async function CookPage({ params, searchParams }: PageProps<"/[user]/cook/[recipeId]">) {
@@ -42,7 +42,7 @@ export default async function CookPage({ params, searchParams }: PageProps<"/[us
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href={`/${me}/menu${combined ? "?combined=1" : ""}`} className="text-sm text-zinc-500 hover:text-zinc-900">
+      <Link href={`/${me}/menu${combined ? "?combined=1" : ""}`} className="text-sm text-muted hover:text-ink">
         ← กลับไปเมนู
       </Link>
 
@@ -51,11 +51,11 @@ export default async function CookPage({ params, searchParams }: PageProps<"/[us
           // eslint-disable-next-line @next/next/no-img-element
           <img src={`${recipe.image_url}/medium`} alt="" className="aspect-square w-full rounded-2xl object-cover sm:w-56" />
         ) : (
-          <div className="grid aspect-square w-full place-items-center rounded-2xl bg-zinc-100 text-6xl sm:w-56">🍳</div>
+          <div className="grid aspect-square w-full place-items-center rounded-2xl bg-subtle text-6xl sm:w-56">🍳</div>
         )}
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-          <p className="mt-1 text-zinc-500">{[subtitle, recipe.area].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1 text-muted">{[subtitle, recipe.area].filter(Boolean).join(" · ")}</p>
         </div>
       </section>
 
@@ -63,12 +63,12 @@ export default async function CookPage({ params, searchParams }: PageProps<"/[us
         <h2 className="mb-3 font-medium">วัตถุดิบ</h2>
         <ul className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
           {recipe.ingredients.map((i, n) => (
-            <li key={n} className="flex justify-between gap-3 border-b border-zinc-100 pb-1.5">
+            <li key={n} className="flex justify-between gap-3 border-b border-subtle pb-1.5">
               <span>
                 {thai.get(i.name.toLowerCase()) ?? i.name}
-                {thai.has(i.name.toLowerCase()) && <span className="ml-1 text-xs text-zinc-400">{i.name}</span>}
+                {thai.has(i.name.toLowerCase()) && <span className="ml-1 text-xs text-faint">{i.name}</span>}
               </span>
-              <span className="text-zinc-500">
+              <span className="text-muted">
                 {i.measure ?? (i.qty != null && i.unit ? formatQty(i.qty, i.unit) : "")}
               </span>
             </li>
@@ -79,20 +79,20 @@ export default async function CookPage({ params, searchParams }: PageProps<"/[us
       {recipe.instructions && (
         <section className={card}>
           <h2 className="mb-3 font-medium">วิธีทำ</h2>
-          <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-700">{recipe.instructions}</p>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-ink-soft">{recipe.instructions}</p>
         </section>
       )}
 
       <form action={submit} className={`${card} flex flex-col gap-3`}>
         <div>
           <h2 className="font-medium">ใช้ของในตู้ไปเท่าไหร่?</h2>
-          <p className="text-sm text-zinc-500">ใส่เฉพาะของที่ใช้ ที่เหลือเว้นว่างไว้</p>
+          <p className="text-sm text-muted">ใส่เฉพาะของที่ใช้ ที่เหลือเว้นว่างไว้</p>
         </div>
         {items.map((i) => (
           <label key={i.id} className="flex items-center gap-2">
             <span className="flex-1 text-sm">
               {i.name}
-              <span className="block text-xs text-zinc-500">
+              <span className="block text-xs text-muted">
                 มี {formatQty(i.qty, i.unit)}{combined && ` · ตู้ ${i.owner}`}
               </span>
             </span>
@@ -102,10 +102,10 @@ export default async function CookPage({ params, searchParams }: PageProps<"/[us
               step="any"
               min="0"
               placeholder="0"
-              className="h-10 w-24 rounded-xl border border-zinc-200 px-3 text-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
+              className="h-10 w-24 rounded-xl border border-line px-3 text-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
             />
             {/* units are locked to what's compatible with the item */}
-            <select name={`unit-${i.id}`} className="h-10 rounded-xl border border-zinc-200 bg-white px-2 text-sm">
+            <select name={`unit-${i.id}`} className="h-10 rounded-xl border border-line bg-card px-2 text-sm">
               {i.unit === "g" ? (
                 <>
                   <option value="g">g</option>
@@ -117,7 +117,7 @@ export default async function CookPage({ params, searchParams }: PageProps<"/[us
             </select>
           </label>
         ))}
-        {!items.length && <p className="text-sm text-zinc-500">ตู้ว่าง ไม่มีอะไรให้หัก</p>}
+        {!items.length && <p className="text-sm text-muted">ตู้ว่าง ไม่มีอะไรให้หัก</p>}
         <SubmitButton />
       </form>
     </div>

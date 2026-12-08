@@ -14,14 +14,14 @@ export function Nav({ user }: { user: string }) {
   ];
 
   return (
-    <nav className="flex rounded-full bg-zinc-100 p-1 text-sm">
+    <nav className="flex rounded-full bg-subtle p-1 text-sm">
       {tabs.map((t) => (
         <Link
           key={t.href}
           href={t.href}
           title={"title" in t ? t.title : undefined}
           className={`rounded-full px-2.5 py-1.5 transition sm:px-4 ${
-            t.active ? "bg-white font-medium shadow-sm" : "text-zinc-500 hover:text-zinc-900"
+            t.active ? "bg-card font-medium shadow-sm" : "text-muted hover:text-ink"
           }`}
         >
           {t.label}
