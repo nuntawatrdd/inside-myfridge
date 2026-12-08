@@ -1,21 +1,26 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/supabase";
-import { isUser, type Username } from "@/lib/users";
+import type { Username } from "@/lib/users";
 import { cook } from "@/lib/cook";
+import { formatQty } from "@/lib/format";
 import type { Item, Recipe, UsedIngredient } from "@/lib/types";
+import { SubmitButton } from "./submit-button";
+
+const card = "rounded-2xl border border-zinc-200/70 bg-white p-5 shadow-sm";
 
 // "Cook this": enter how much of each item was USED, then deduct it from the fridge(s).
 export default async function CookPage({ params, searchParams }: PageProps<"/[user]/cook/[recipeId]">) {
   const { user, recipeId } = await params;
-  if (!isUser(user)) notFound();
-  const me: Username = user;
+  const me = user as Username; // checked in layout
   const combined = (await searchParams).combined === "1";
 
-  const { data: recipe } = await db.from("recipes").select("*").eq("id", recipeId).single<Recipe>();
-  if (!recipe) notFound();
-
   const itemsQuery = db.from("items").select("*").gt("qty", 0).order("added_at");
-  const { data } = combined ? await itemsQuery : await itemsQuery.eq("owner", user);
+  const [{ data: recipe }, { data }] = await Promise.all([
+    db.from("recipes").select("*").eq("id", recipeId).maybeSingle<Recipe>(),
+    combined ? itemsQuery : itemsQuery.eq("owner", me),
+  ]);
+  if (!recipe) notFound();
   const items = (data ?? []) as Item[];
 
   async function submit(form: FormData) {
@@ -29,45 +34,72 @@ export default async function CookPage({ params, searchParams }: PageProps<"/[us
         unit: x.item.unit,
       }));
     await cook(recipe!.id, me, combined, used);
-    redirect(`/${user}`);
+    redirect(`/${me}`);
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-6 p-6">
-      <h1 className="text-2xl font-semibold">ทำ {recipe.name}</h1>
-      {recipe.image_url && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={`${recipe.image_url}/medium`} alt="" className="w-full max-w-sm rounded-lg" />
-      )}
+    <div className="flex flex-col gap-6">
+      <Link href={`/${me}/menu${combined ? "?combined=1" : ""}`} className="text-sm text-zinc-500 hover:text-zinc-900">
+        ← กลับไปเมนู
+      </Link>
 
-      <section>
-        <h2 className="font-medium">วัตถุดิบในสูตร</h2>
-        <ul className="list-disc pl-6 text-sm opacity-80">
+      <section className="flex flex-col gap-5 sm:flex-row sm:items-center">
+        {recipe.image_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`${recipe.image_url}/medium`} alt="" className="aspect-square w-full rounded-2xl object-cover sm:w-56" />
+        ) : (
+          <div className="grid aspect-square w-full place-items-center rounded-2xl bg-zinc-100 text-6xl sm:w-56">🍳</div>
+        )}
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">{recipe.name}</h1>
+          {recipe.area && <p className="mt-1 text-zinc-500">{recipe.area}</p>}
+        </div>
+      </section>
+
+      <section className={card}>
+        <h2 className="mb-3 font-medium">วัตถุดิบ</h2>
+        <ul className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
           {recipe.ingredients.map((i, n) => (
-            <li key={n}>
-              {i.name} {i.measure ?? (i.qty != null ? `${i.qty} ${i.unit === "piece" ? "ชิ้น" : i.unit}` : "")}
+            <li key={n} className="flex justify-between gap-3 border-b border-zinc-100 pb-1.5">
+              <span>{i.name}</span>
+              <span className="text-zinc-500">
+                {i.measure ?? (i.qty != null && i.unit ? formatQty(i.qty, i.unit) : "")}
+              </span>
             </li>
           ))}
         </ul>
       </section>
 
       {recipe.instructions && (
-        <section>
-          <h2 className="font-medium">วิธีทำ</h2>
-          <p className="whitespace-pre-line text-sm">{recipe.instructions}</p>
+        <section className={card}>
+          <h2 className="mb-3 font-medium">วิธีทำ</h2>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-700">{recipe.instructions}</p>
         </section>
       )}
 
-      <h2 className="font-medium">ใช้ของในตู้ไปเท่าไหร่?</h2>
-      <form action={submit} className="flex flex-col gap-2">
+      <form action={submit} className={`${card} flex flex-col gap-3`}>
+        <div>
+          <h2 className="font-medium">ใช้ของในตู้ไปเท่าไหร่?</h2>
+          <p className="text-sm text-zinc-500">ใส่เฉพาะของที่ใช้ ที่เหลือเว้นว่างไว้</p>
+        </div>
         {items.map((i) => (
           <label key={i.id} className="flex items-center gap-2">
-            <span className="flex-1">
-              {i.name} <span className="text-sm opacity-60">(มี {i.qty}{i.unit} · ตู้ {i.owner})</span>
+            <span className="flex-1 text-sm">
+              {i.name}
+              <span className="block text-xs text-zinc-500">
+                มี {formatQty(i.qty, i.unit)}{combined && ` · ตู้ ${i.owner}`}
+              </span>
             </span>
-            <input name={`qty-${i.id}`} type="number" step="any" min="0" placeholder="0" className="w-24 rounded border px-2 py-1" />
+            <input
+              name={`qty-${i.id}`}
+              type="number"
+              step="any"
+              min="0"
+              placeholder="0"
+              className="h-10 w-24 rounded-xl border border-zinc-200 px-3 text-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
+            />
             {/* units are locked to what's compatible with the item */}
-            <select name={`unit-${i.id}`} className="rounded border px-1">
+            <select name={`unit-${i.id}`} className="h-10 rounded-xl border border-zinc-200 bg-white px-2 text-sm">
               {i.unit === "g" ? (
                 <>
                   <option value="g">g</option>
@@ -79,10 +111,9 @@ export default async function CookPage({ params, searchParams }: PageProps<"/[us
             </select>
           </label>
         ))}
-        <button className="mt-4 rounded bg-black px-4 py-2 text-white dark:bg-white dark:text-black">
-          ทำเสร็จแล้ว ✅ หักออกจากตู้
-        </button>
+        {!items.length && <p className="text-sm text-zinc-500">ตู้ว่าง ไม่มีอะไรให้หัก</p>}
+        <SubmitButton />
       </form>
-    </main>
+    </div>
   );
 }

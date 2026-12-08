@@ -1,7 +1,36 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { isUser } from "@/lib/users";
+import { EMOJI } from "@/lib/format";
+import { Nav } from "./nav";
+
 // These pages read the database on every request (always fresh fridge data),
 // so they are allowed to block instead of serving a prerendered shell.
 export const instant = false;
 
-export default function UserLayout({ children }: LayoutProps<"/[user]">) {
-  return children;
+export default async function UserLayout({ children, params }: LayoutProps<"/[user]">) {
+  const { user } = await params;
+  if (!isUser(user)) notFound();
+
+  return (
+    <>
+      <header className="sticky top-0 z-10 border-b border-zinc-200/70 bg-[#f7f7f5]/80 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-3 px-4">
+          <Link href={`/${user}`} className="hidden font-semibold tracking-tight sm:block">
+            inside<span className="text-emerald-600">my</span>fridge
+          </Link>
+          <Nav user={user} />
+          <Link
+            href="/"
+            title="เปลี่ยนคน"
+            className="flex items-center gap-2 rounded-full border border-zinc-200 bg-white py-1 pl-1 pr-3 text-sm transition hover:border-zinc-300"
+          >
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-zinc-100">{EMOJI[user]}</span>
+            {user}
+          </Link>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">{children}</main>
+    </>
+  );
 }

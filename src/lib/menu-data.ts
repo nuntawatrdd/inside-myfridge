@@ -12,7 +12,11 @@ import type { Username } from "./users";
 export async function suggestMenus(owner: Username, combined: boolean): Promise<MenuSuggestion[]> {
   const itemsQuery = db.from("items").select("*").gt("qty", 0);
   const [recipes, items, equipment, aliases, staples] = await Promise.all([
-    db.from("recipes").select("*").range(0, 4999), // default page is 1000 rows; we have ~800
+    // Skip `instructions` (the biggest column): the list doesn't show it, the cook page loads it.
+    // Default page is 1000 rows; we have ~800.
+    db.from("recipes")
+      .select("id, name, level, equipment, ingredients, dishes_to_wash, source, external_id, area, image_url")
+      .range(0, 4999),
     combined ? itemsQuery : itemsQuery.eq("owner", owner),
     db.from("equipment").select("type"),
     db.from("ingredient_aliases").select("thai, english"),
