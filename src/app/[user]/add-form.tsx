@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useCallback, useRef, useState, useTransition } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { addItem, lookupBarcode, type AddState } from "./actions";
 import { Scanner } from "./scanner";
 
@@ -15,6 +15,17 @@ export function AddForm({ owner }: { owner: string }) {
   const name = useRef<HTMLInputElement>(null);
   const qty = useRef<HTMLInputElement>(null);
   const unit = useRef<HTMLSelectElement>(null);
+  const storage = useRef<HTMLSelectElement>(null);
+
+  // Put the values back after a failed add (React has just reset the form).
+  useEffect(() => {
+    const v = state.values;
+    if (!v) return;
+    if (name.current) name.current.value = v.name;
+    if (qty.current) qty.current.value = v.qty;
+    if (unit.current) unit.current.value = v.unit;
+    if (storage.current) storage.current.value = v.storage;
+  }, [state]);
 
   // Scanned → look the product up → fill in the form. The user still checks and presses add.
   const onDetected = useCallback((code: string) => {
@@ -57,7 +68,7 @@ export function AddForm({ owner }: { owner: string }) {
           <option value="kg">kg</option>
           <option value="piece">ชิ้น</option>
         </select>
-        <select name="storage" className={`${field} col-span-2 sm:col-span-1`}>
+        <select ref={storage} name="storage" className={`${field} col-span-2 sm:col-span-1`}>
           <option value="fridge">🧊 ตู้เย็น</option>
           <option value="freezer">❄️ ฟรีซ</option>
         </select>
