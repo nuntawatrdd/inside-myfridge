@@ -10,6 +10,7 @@ export function Nav({ user }: { user: string }) {
     { href: `/${user}`, label: "🧊 ตู้เย็น", active: path === `/${user}` },
     { href: `/${user}/menu`, label: "🍳 เมนู", active: path.startsWith(`/${user}/menu`) || path.startsWith(`/${user}/cook`) },
     { href: `/${user}/history`, label: "📖 ประวัติ", active: path.startsWith(`/${user}/history`) },
+    { href: `/${user}/settings`, label: "⚙️", title: "ตั้งค่า", active: path.startsWith(`/${user}/settings`) },
   ];
 
   return (
@@ -18,7 +19,8 @@ export function Nav({ user }: { user: string }) {
         <Link
           key={t.href}
           href={t.href}
-          className={`rounded-full px-4 py-1.5 transition ${
+          title={"title" in t ? t.title : undefined}
+          className={`rounded-full px-2.5 py-1.5 transition sm:px-4 ${
             t.active ? "bg-white font-medium shadow-sm" : "text-zinc-500 hover:text-zinc-900"
           }`}
         >

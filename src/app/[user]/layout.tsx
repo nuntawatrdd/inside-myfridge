@@ -23,10 +23,10 @@ export default async function UserLayout({ children, params }: LayoutProps<"/[us
           <Link
             href="/"
             title="เปลี่ยนคน"
-            className="flex items-center gap-2 rounded-full border border-zinc-200 bg-white py-1 pl-1 pr-3 text-sm transition hover:border-zinc-300"
+            className="flex items-center gap-2 rounded-full border border-zinc-200 bg-white p-1 text-sm sm:pr-3 transition hover:border-zinc-300"
           >
             <span className="grid h-7 w-7 place-items-center rounded-full bg-zinc-100">{EMOJI[user]}</span>
-            {user}
+            <span className="hidden sm:inline">{user}</span>
           </Link>
         </div>
       </header>
