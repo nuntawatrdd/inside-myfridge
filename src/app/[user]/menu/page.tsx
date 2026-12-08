@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Username } from "@/lib/users";
-import { suggestMenus } from "@/lib/menu-data";
+import { loadIngredientThai, suggestMenus } from "@/lib/menu-data";
+import { recipeTitle } from "@/lib/format";
 
 const LEVEL: Record<string, { text: string; cls: string }> = {
   easy: { text: "😴 ง่าย", cls: "bg-sky-50 text-sky-700" },
@@ -13,7 +14,9 @@ export default async function MenuPage({ params, searchParams }: PageProps<"/[us
   const user = (await params).user as Username; // checked in layout
   const combined = (await searchParams).combined === "1";
 
-  const suggestions = (await suggestMenus(user, combined)).slice(0, 30);
+  const [all, thai] = await Promise.all([suggestMenus(user, combined), loadIngredientThai()]);
+  const suggestions = all.slice(0, 30);
+  const th = (name: string) => thai.get(name.toLowerCase()) ?? name;
   const ready = suggestions.filter((s) => !s.missing.length).length;
 
   return (
@@ -43,6 +46,7 @@ export default async function MenuPage({ params, searchParams }: PageProps<"/[us
       <ul className="grid gap-3 sm:grid-cols-2">
         {suggestions.map((s) => {
           const lv = LEVEL[s.recipe.level];
+          const { title, subtitle } = recipeTitle(s.recipe);
           return (
             <li key={s.recipe.id}>
               <Link
@@ -61,7 +65,10 @@ export default async function MenuPage({ params, searchParams }: PageProps<"/[us
                   <div className="grid h-20 w-20 shrink-0 place-items-center rounded-xl bg-zinc-100 text-3xl">🍳</div>
                 )}
                 <div className="flex min-w-0 flex-col gap-1.5">
-                  <p className="font-medium leading-snug group-hover:text-emerald-700">{s.recipe.name}</p>
+                  <div>
+                    <p className="font-medium leading-snug group-hover:text-emerald-700">{title}</p>
+                    {subtitle && <p className="truncate text-xs text-zinc-400">{subtitle}</p>}
+                  </div>
                   <div className="flex flex-wrap gap-1.5 text-xs">
                     <span className={`rounded-full px-2 py-0.5 ${lv.cls}`}>{lv.text}</span>
                     {s.recipe.area && <span className="rounded-full bg-zinc-100 px-2 py-0.5">{s.recipe.area}</span>}
@@ -70,7 +77,7 @@ export default async function MenuPage({ params, searchParams }: PageProps<"/[us
                     )}
                   </div>
                   {s.missing.length ? (
-                    <p className="truncate text-xs text-red-600">ขาด {s.missing.join(", ")}</p>
+                    <p className="truncate text-xs text-red-600">ขาด {s.missing.map(th).join(", ")}</p>
                   ) : (
                     <p className="text-xs text-emerald-700">✓ ของครบ</p>
                   )}

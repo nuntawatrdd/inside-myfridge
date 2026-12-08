@@ -45,7 +45,7 @@ async function handle(cmd: Command): Promise<string> {
       if (!list.length) return "ยังไม่มีเมนูแนะนำ 🤔";
       return list
         .slice(0, 5)
-        .map((s, n) => `${n + 1}. ${s.recipe.name}${s.recipe.area ? ` (${s.recipe.area})` : ""}${s.missing.length ? ` · ขาด ${s.missing.join(", ")}` : ""}`)
+        .map((s, n) => `${n + 1}. ${s.recipe.name_th ?? s.recipe.name}${s.recipe.area ? ` (${s.recipe.area})` : ""}${s.missing.length ? ` · ขาด ${s.missing.join(", ")}` : ""}`)
         .join("\n");
     }
     case "help":

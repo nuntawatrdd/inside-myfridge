@@ -29,6 +29,7 @@ flowchart LR
 | Item actions | Server actions filter by `id` **and** `owner`, so one fridge can't edit the other's rows |
 | Freshness badge | Fridge: <3 days fresh, 3–5 use soon, 6+ old. Freezer: <30 / 30–59 / 60+. Rough rule of thumb, not a food-safety standard |
 | Barcode | Camera scan (native `BarcodeDetector`, or a WASM polyfill on iPhone) → Open Food Facts → fills the add form. User still checks and presses add. Thai coverage is spotty |
+| Thai names | `supabase/thai-names.sql` adds `recipes.name_th` (790 meals) and `ingredient_translations` (946 ingredients), and copies those pairs into `ingredient_aliases`. Translations live in `data/th/*.json`; rebuild with `node scripts/build-thai-sql.mjs`. The app works before the file is run (it falls back to English) |
 | Imported recipes | TheMealDB, matched by have-it-or-not via `ingredient_aliases` (Thai → English). `pantry_staples` never count as missing. Max 3 missing. Credit TheMealDB in the UI |
 
 ## LINE commands
@@ -59,6 +60,7 @@ help
 | `src/app/[user]/settings` | ✅ equipment toggles + Thai → English aliases, shows fridge items with no alias |
 | `src/lib/*.test.ts` | ✅ Vitest: `npm test` |
 | `vercel.json` | ✅ functions run in Tokyo (`hnd1`), next to the database |
+| `data/th/*.json`, `scripts/build-thai-sql.mjs` | ✅ Thai translations → `supabase/thai-names.sql` (machine-written by Claude: check odd ones) |
 | `scripts/fetch-themealdb.mjs` | ✅ re-download TheMealDB recipes: `node scripts/fetch-themealdb.mjs` |
 
 ## Setup

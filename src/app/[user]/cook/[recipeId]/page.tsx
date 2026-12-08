@@ -3,7 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/supabase";
 import type { Username } from "@/lib/users";
 import { cook } from "@/lib/cook";
-import { formatQty } from "@/lib/format";
+import { formatQty, recipeTitle } from "@/lib/format";
+import { loadIngredientThai } from "@/lib/menu-data";
 import type { Item, Recipe, UsedIngredient } from "@/lib/types";
 import { SubmitButton } from "./submit-button";
 
@@ -16,11 +17,13 @@ export default async function CookPage({ params, searchParams }: PageProps<"/[us
   const combined = (await searchParams).combined === "1";
 
   const itemsQuery = db.from("items").select("*").gt("qty", 0).order("added_at");
-  const [{ data: recipe }, { data }] = await Promise.all([
+  const [{ data: recipe }, { data }, thai] = await Promise.all([
     db.from("recipes").select("*").eq("id", recipeId).maybeSingle<Recipe>(),
     combined ? itemsQuery : itemsQuery.eq("owner", me),
+    loadIngredientThai(),
   ]);
   if (!recipe) notFound();
+  const { title, subtitle } = recipeTitle(recipe);
   const items = (data ?? []) as Item[];
 
   async function submit(form: FormData) {
@@ -51,8 +54,8 @@ export default async function CookPage({ params, searchParams }: PageProps<"/[us
           <div className="grid aspect-square w-full place-items-center rounded-2xl bg-zinc-100 text-6xl sm:w-56">🍳</div>
         )}
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">{recipe.name}</h1>
-          {recipe.area && <p className="mt-1 text-zinc-500">{recipe.area}</p>}
+          <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+          <p className="mt-1 text-zinc-500">{[subtitle, recipe.area].filter(Boolean).join(" · ")}</p>
         </div>
       </section>
 
@@ -61,7 +64,10 @@ export default async function CookPage({ params, searchParams }: PageProps<"/[us
         <ul className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
           {recipe.ingredients.map((i, n) => (
             <li key={n} className="flex justify-between gap-3 border-b border-zinc-100 pb-1.5">
-              <span>{i.name}</span>
+              <span>
+                {thai.get(i.name.toLowerCase()) ?? i.name}
+                {thai.has(i.name.toLowerCase()) && <span className="ml-1 text-xs text-zinc-400">{i.name}</span>}
+              </span>
               <span className="text-zinc-500">
                 {i.measure ?? (i.qty != null && i.unit ? formatQty(i.qty, i.unit) : "")}
               </span>

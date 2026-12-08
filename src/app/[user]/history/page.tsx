@@ -8,7 +8,7 @@ type Log = {
   id: number;
   combined: boolean;
   cooked_at: string;
-  recipes: { id: number; name: string; image_url: string | null } | null;
+  recipes: { id: number; name: string; name_th?: string | null; image_url: string | null } | null;
   cook_log_items: { qty_used: number; unit: Unit; items: { name: string; owner: string } | null }[];
 };
 
@@ -25,7 +25,7 @@ export default async function HistoryPage({ params }: PageProps<"/[user]/history
 
   const { data, error } = await db
     .from("cook_logs")
-    .select("id, combined, cooked_at, recipes(id, name, image_url), cook_log_items(qty_used, unit, items(name, owner))")
+    .select("id, combined, cooked_at, recipes(*), cook_log_items(qty_used, unit, items(name, owner))")
     .eq("cooked_by", user)
     .order("cooked_at", { ascending: false })
     .limit(50);
@@ -60,7 +60,7 @@ export default async function HistoryPage({ params }: PageProps<"/[user]/history
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 {l.recipes ? (
                   <Link href={`/${user}/cook/${l.recipes.id}`} className="font-medium hover:text-emerald-700">
-                    {l.recipes.name}
+                    {l.recipes.name_th ?? l.recipes.name}
                   </Link>
                 ) : (
                   <span className="font-medium">(สูตรถูกลบ)</span>
