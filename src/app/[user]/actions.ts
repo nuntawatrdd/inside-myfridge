@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/supabase";
 import { isUser } from "@/lib/users";
+import { isBarcode, toScanned, type OffProduct, type ScannedProduct } from "@/lib/barcode";
 
 export type AddState = { error?: string; added?: string };
 export type ItemState = { error?: string; done?: boolean };
@@ -65,4 +66,27 @@ export async function updateItem(_prev: ItemState, form: FormData): Promise<Item
 
   revalidatePath(`/${owner}`);
   return { done: true };
+}
+
+/**
+ * Look up a scanned barcode on Open Food Facts (free, crowd-sourced: Thai products are hit or miss).
+ * Runs on the server so the request carries our own User-Agent, as their API asks.
+ * https://openfoodfacts.github.io/openfoodfacts-server/api/
+ */
+export async function lookupBarcode(code: string): Promise<ScannedProduct | { error: string }> {
+  if (!isBarcode(code)) return { error: "บาร์โค้ดไม่ถูกต้อง" };
+  try {
+    const res = await fetch(
+      `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_th,product_name_en,quantity`,
+      { headers: { "User-Agent": "InsideMyFridge/0.1 (personal project)" }, signal: AbortSignal.timeout(8000) },
+    );
+    if (res.status === 404) return { error: `ไม่เจอสินค้า ${code} ในฐานข้อมูล พิมพ์ชื่อเองได้เลย` };
+    if (!res.ok) return { error: `ค้นหาไม่ได้ (${res.status})` };
+    const body = (await res.json()) as { status?: number; product?: OffProduct };
+    // An unknown code comes back as 200 with status 0, not as a 404.
+    if (body.status !== 1 || !body.product) return { error: `ไม่เจอสินค้า ${code} ในฐานข้อมูล พิมพ์ชื่อเองได้เลย` };
+    return toScanned(body.product) ?? { error: `เจอบาร์โค้ด ${code} แต่ไม่มีชื่อสินค้า พิมพ์ชื่อเองได้เลย` };
+  } catch {
+    return { error: "ค้นหาไม่ได้ ลองใหม่อีกครั้ง" };
+  }
 }

@@ -1,21 +1,58 @@
 "use client";
 
-import { useActionState } from "react";
-import { addItem, type AddState } from "./actions";
+import { useActionState, useCallback, useRef, useState, useTransition } from "react";
+import { addItem, lookupBarcode, type AddState } from "./actions";
+import { Scanner } from "./scanner";
 
 const field =
   "h-11 rounded-xl border border-zinc-200 bg-white px-3 text-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15";
 
 export function AddForm({ owner }: { owner: string }) {
   const [state, action, pending] = useActionState<AddState, FormData>(addItem, {});
+  const [scanning, setScanning] = useState(false);
+  const [scanMsg, setScanMsg] = useState<{ ok: boolean; text: string }>();
+  const [looking, startLookup] = useTransition();
+  const name = useRef<HTMLInputElement>(null);
+  const qty = useRef<HTMLInputElement>(null);
+  const unit = useRef<HTMLSelectElement>(null);
+
+  // Scanned → look the product up → fill in the form. The user still checks and presses add.
+  const onDetected = useCallback((code: string) => {
+    setScanning(false);
+    startLookup(async () => {
+      const res = await lookupBarcode(code);
+      if ("error" in res) {
+        setScanMsg({ ok: false, text: res.error });
+        name.current?.focus();
+        return;
+      }
+      if (name.current) name.current.value = res.name;
+      if (res.qty != null && qty.current) qty.current.value = String(res.qty);
+      if (res.unit && unit.current) unit.current.value = res.unit;
+      setScanMsg({ ok: true, text: `เจอ "${res.name}" เช็กจำนวนแล้วกดเพิ่มได้เลย` });
+      qty.current?.focus();
+    });
+  }, []);
 
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form action={action} onSubmit={() => setScanMsg(undefined)} className="flex flex-col gap-3">
       <input type="hidden" name="owner" value={owner} />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_6rem_5.5rem_6.5rem]">
-        <input name="name" placeholder="เช่น หมูบด" required className={`${field} col-span-2 sm:col-span-1`} />
-        <input name="qty" type="number" step="any" min="0" placeholder="500" required className={field} />
-        <select name="unit" className={field}>
+        <div className="col-span-2 flex gap-2 sm:col-span-1">
+          <input ref={name} name="name" placeholder="เช่น หมูบด" required className={`${field} min-w-0 flex-1`} />
+          <button
+            type="button"
+            onClick={() => setScanning(true)}
+            disabled={looking}
+            title="สแกนบาร์โค้ด"
+            aria-label="สแกนบาร์โค้ด"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-zinc-200 bg-white text-lg transition hover:border-zinc-300 disabled:opacity-50"
+          >
+            {looking ? "…" : "📷"}
+          </button>
+        </div>
+        <input ref={qty} name="qty" type="number" step="any" min="0" placeholder="500" required className={field} />
+        <select ref={unit} name="unit" className={field}>
           <option value="g">g</option>
           <option value="kg">kg</option>
           <option value="piece">ชิ้น</option>
@@ -33,12 +70,19 @@ export function AddForm({ owner }: { owner: string }) {
         {pending ? "กำลังเพิ่ม…" : "+ เพิ่มเข้าตู้"}
       </button>
 
+      {scanMsg && (
+        <p className={`rounded-xl px-3 py-2 text-sm ${scanMsg.ok ? "bg-sky-50 text-sky-800" : "bg-amber-50 text-amber-800"}`}>
+          {scanMsg.ok ? "📦" : "🤷"} {scanMsg.text}
+        </p>
+      )}
       {state.error && (
         <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">⚠️ {state.error}</p>
       )}
       {state.added && !pending && (
         <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700">✓ เพิ่ม {state.added} แล้ว</p>
       )}
+
+      {scanning && <Scanner onDetected={onDetected} onClose={() => setScanning(false)} />}
     </form>
   );
 }
