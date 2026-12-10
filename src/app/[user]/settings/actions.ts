@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/supabase";
 
-export type SettingsState = { error?: string; ok?: string };
+export type SettingsState = { error?: string; ok?: string; values?: { thai: string; english: string } };
 
 // Equipment and aliases are shared by both fridges, so every user page can change.
 function refresh() {
@@ -24,11 +24,12 @@ export async function setEquipment(type: string, on: boolean): Promise<SettingsS
 export async function addAlias(_prev: SettingsState, form: FormData): Promise<SettingsState> {
   const thai = String(form.get("thai") ?? "").trim().toLowerCase();
   const english = String(form.get("english") ?? "").trim().toLowerCase();
-  if (!thai || !english) return { error: "ใส่ทั้งชื่อไทยและอังกฤษ" };
-  if (thai.length > 60 || english.length > 60) return { error: "ชื่อยาวเกินไป" };
+  const values = { thai, english };
+  if (!thai || !english) return { error: "ใส่ทั้งชื่อไทยและอังกฤษ", values };
+  if (thai.length > 60 || english.length > 60) return { error: "ชื่อยาวเกินไป", values };
 
   const { error } = await db.from("ingredient_aliases").upsert({ thai, english });
-  if (error) return { error: error.message };
+  if (error) return { error: error.message, values };
   refresh();
   return { ok: `${thai} → ${english}` };
 }

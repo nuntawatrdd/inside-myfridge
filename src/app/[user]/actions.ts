@@ -9,7 +9,7 @@ import { isBarcode, toScanned, type OffProduct, type ScannedProduct } from "@/li
 // so the client puts them back instead of making the user type (or scan) again.
 export type AddValues = { name: string; qty: string; unit: string; storage: string };
 export type AddState = { error?: string; added?: string; values?: AddValues };
-export type ItemState = { error?: string; done?: boolean };
+export type ItemState = { error?: string; done?: boolean; values?: { qty: string; unit: string; storage: string } };
 
 // Add one item to a fridge. Returns the error instead of failing silently.
 export async function addItem(_prev: AddState, form: FormData): Promise<AddState> {
@@ -50,13 +50,23 @@ export async function updateItem(_prev: ItemState, form: FormData): Promise<Item
   const id = Number(form.get("id"));
   if (!isUser(owner) || !Number.isInteger(id)) return { error: "ข้อมูลไม่ถูกต้อง" };
 
+  const values = {
+    qty: String(form.get("qty") ?? ""),
+    unit: String(form.get("unit") ?? ""),
+    storage: String(form.get("storage") ?? ""),
+  };
+
   let patch: { qty: number; storage?: string };
   if (form.get("remove")) {
     patch = { qty: 0 };
   } else {
-    const raw = Number(form.get("qty"));
-    if (!(raw >= 0)) return { error: "จำนวนต้องเป็นตัวเลข 0 ขึ้นไป" };
-    const storage = String(form.get("storage"));
+    // An empty box is not 0: Number("") is 0, which would silently remove the item.
+    // Removing goes through the "หมดแล้ว / ลบ" button (with a confirm) only.
+    const raw = Number(values.qty);
+    if (values.qty.trim() === "" || !(raw > 0)) {
+      return { error: "ใส่จำนวนที่เหลือ (ถ้าหมดแล้วกดปุ่ม หมดแล้ว / ลบ)", values };
+    }
+    const storage = values.storage;
     patch = {
       qty: form.get("unit") === "kg" ? raw * 1000 : raw,
       ...(storage === "fridge" || storage === "freezer" ? { storage } : {}),
@@ -65,8 +75,8 @@ export async function updateItem(_prev: ItemState, form: FormData): Promise<Item
 
   const { data, error } = await db
     .from("items").update(patch).eq("id", id).eq("owner", owner).select("id");
-  if (error) return { error: `บันทึกไม่ได้: ${error.message}` };
-  if (!data?.length) return { error: "ไม่เจอของชิ้นนี้ในตู้ของคุณ" };
+  if (error) return { error: `บันทึกไม่ได้: ${error.message}`, values };
+  if (!data?.length) return { error: "ไม่เจอของชิ้นนี้ในตู้ของคุณ", values };
 
   revalidatePath(`/${owner}`);
   return { done: true };

@@ -1,4 +1,4 @@
-import type { Item } from "./types";
+import type { Item, Recipe } from "./types";
 
 export const EMOJI: Record<string, string> = { bambam: "😎", nano: "🙂" };
 
@@ -19,4 +19,9 @@ export function freshness(item: Item): Freshness {
   const d = daysSince(item.added_at);
   const [soon, old] = item.storage === "freezer" ? [30, 60] : [3, 6];
   return d >= old ? "old" : d >= soon ? "soon" : "fresh";
+}
+
+// Thai name first; imported recipes keep the English one as a subtitle.
+export function recipeTitle(r: Pick<Recipe, "name" | "name_th">): { title: string; subtitle?: string } {
+  return r.name_th ? { title: r.name_th, subtitle: r.name } : { title: r.name };
 }

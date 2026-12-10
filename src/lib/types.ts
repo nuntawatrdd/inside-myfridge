@@ -19,6 +19,7 @@ export type RecipeIngredient = { name: string; qty?: number; unit?: Unit; measur
 export type Recipe = {
   id: number;
   name: string;
+  name_th?: string | null; // Thai name for imported recipes (supabase/thai-names.sql); own recipes are Thai already
   level: "easy" | "advanced" | "unknown";
   equipment: string[];
   ingredients: RecipeIngredient[];
@@ -28,6 +29,7 @@ export type Recipe = {
   area: string | null;
   image_url: string | null;
   instructions: string | null;
+  instructions_th?: string | null; // Thai steps for imported recipes (supabase/thai-instructions-*.sql)
 };
 
 // Extra data the engine needs to match imported (English) recipes.

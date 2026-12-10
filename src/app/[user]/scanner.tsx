@@ -19,6 +19,7 @@ export function Scanner({ onDetected, onClose }: { onDetected: (code: string) =>
     (async () => {
       try {
         const { BarcodeDetector: Ponyfill } = await import("barcode-detector/ponyfill");
+        if (stopped) return; // closed while the polyfill was loading
         const Detector = (globalThis as { BarcodeDetector?: typeof Ponyfill }).BarcodeDetector ?? Ponyfill;
         const detector = new Detector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "itf"] });
 
@@ -26,14 +27,20 @@ export function Scanner({ onDetected, onClose }: { onDetected: (code: string) =>
           video: { facingMode: "environment" },
           audio: false,
         });
-        if (stopped || !video.current) return;
+        if (stopped || !video.current) {
+          // closed while the permission prompt was up: turn the camera back off
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
         video.current.srcObject = stream;
         await video.current.play();
 
+        let failures = 0;
         const tick = async () => {
           if (stopped || !video.current) return;
           try {
             const [hit] = await detector.detect(video.current);
+            failures = 0;
             if (hit?.rawValue) {
               stopped = true;
               navigator.vibrate?.(50);
@@ -41,7 +48,14 @@ export function Scanner({ onDetected, onClose }: { onDetected: (code: string) =>
               return;
             }
           } catch {
-            // frame not ready yet; try the next one
+            // A frame that isn't ready fails once or twice. Failing for ~5 s in a row means the
+            // decoder itself didn't load (e.g. the .wasm download from the CDN was blocked).
+            if (++failures >= 25) {
+              stopped = true;
+              stream?.getTracks().forEach((t) => t.stop());
+              setError("โหลดตัวอ่านบาร์โค้ดไม่ได้ เช็กเน็ตแล้วลองใหม่ หรือพิมพ์ชื่อเองได้เลย");
+              return;
+            }
           }
           timer = setTimeout(tick, 200);
         };
