@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useTransition } from "react";
 import { addAlias, removeAlias, setEquipment, type SettingsState } from "./actions";
 
 const field =
@@ -52,11 +52,19 @@ export function AliasChip({ thai, english }: { thai: string; english: string }) 
 
 export function AliasForm({ thai }: { thai?: string }) {
   const [state, action, pending] = useActionState<SettingsState, FormData>(addAlias, {});
+  const thaiInput = useRef<HTMLInputElement>(null);
+  const englishInput = useRef<HTMLInputElement>(null);
+  // Keep what was typed when adding fails (React resets the form after every action).
+  useEffect(() => {
+    if (!state.values) return;
+    if (thaiInput.current) thaiInput.current.value = state.values.thai;
+    if (englishInput.current) englishInput.current.value = state.values.english;
+  }, [state]);
   return (
     <form action={action} className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
-        <input name="thai" defaultValue={thai} placeholder="ชื่อไทย เช่น หมูบด" required className={`${field} min-w-0 flex-1`} />
-        <input name="english" placeholder="english เช่น minced pork" required className={`${field} min-w-0 flex-1`} />
+        <input ref={thaiInput} name="thai" defaultValue={thai} placeholder="ชื่อไทย เช่น หมูบด" required className={`${field} min-w-0 flex-1`} />
+        <input ref={englishInput} name="english" placeholder="english เช่น minced pork" required className={`${field} min-w-0 flex-1`} />
         <button
           disabled={pending}
           className="h-10 rounded-xl bg-btn px-4 text-sm text-btn-ink transition hover:bg-btn-hover disabled:opacity-60"

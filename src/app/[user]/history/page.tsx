@@ -23,18 +23,25 @@ const monthFmt = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-d
 export default async function HistoryPage({ params }: PageProps<"/[user]/history">) {
   const user = (await params).user as Username; // checked in layout
 
-  const { data, error } = await db
-    .from("cook_logs")
-    .select("id, combined, cooked_at, recipes(*), cook_log_items(qty_used, unit, items(name, owner))")
-    .eq("cooked_by", user)
-    .order("cooked_at", { ascending: false })
-    .limit(50);
-  const logs = (data ?? []) as unknown as Log[];
+  // Start of this month in Thai time, e.g. "2026-12-01T00:00:00+07:00" (the server runs in UTC).
+  const monthStart = `${monthFmt.format(new Date())}-01T00:00:00+07:00`;
 
-  // Compare months in Thai time (the server runs in UTC).
-  const month = (d: Date) => monthFmt.format(d);
-  const now = month(new Date());
-  const thisMonth = logs.filter((l) => month(new Date(l.cooked_at)) === now).length;
+  const [{ data, error }, { count }] = await Promise.all([
+    db
+      .from("cook_logs")
+      .select("id, combined, cooked_at, recipes(*), cook_log_items(qty_used, unit, items(name, owner))")
+      .eq("cooked_by", user)
+      .order("cooked_at", { ascending: false })
+      .limit(50),
+    // Counted in the database, so it stays right past the 50 meals shown.
+    db
+      .from("cook_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("cooked_by", user)
+      .gte("cooked_at", monthStart),
+  ]);
+  const logs = (data ?? []) as unknown as Log[];
+  const thisMonth = count ?? 0;
 
   return (
     <div className="flex flex-col gap-8">

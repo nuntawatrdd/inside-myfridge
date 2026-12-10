@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { updateItem, type ItemState } from "./actions";
 
 type Props = {
@@ -26,6 +26,18 @@ export function ItemRow(p: Props) {
     if (res.done) setEditing(false);
     return res;
   }, {});
+
+  // Put the typed values back after a failed save (React resets the form after every action).
+  const qty = useRef<HTMLInputElement>(null);
+  const unit = useRef<HTMLSelectElement>(null);
+  const storage = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    const v = state.values;
+    if (!v) return;
+    if (qty.current) qty.current.value = v.qty;
+    if (unit.current && v.unit) unit.current.value = v.unit;
+    if (storage.current && v.storage) storage.current.value = v.storage;
+  }, [state]);
 
   return (
     <li className="px-4 py-3">
@@ -53,15 +65,17 @@ export function ItemRow(p: Props) {
           <input type="hidden" name="owner" value={p.owner} />
           <input type="hidden" name="id" value={p.id} />
           <input
+            ref={qty}
             name="qty"
             type="number"
+            required
             step="any"
             min="0"
             defaultValue={p.qty}
             aria-label="จำนวนที่เหลือ"
             className={`${field} w-24`}
           />
-          <select name="unit" defaultValue={p.unit} aria-label="หน่วย" className={field}>
+          <select ref={unit} name="unit" defaultValue={p.unit} aria-label="หน่วย" className={field}>
             {p.unit === "g" ? (
               <>
                 <option value="g">g</option>
@@ -71,7 +85,7 @@ export function ItemRow(p: Props) {
               <option value="piece">ชิ้น</option>
             )}
           </select>
-          <select name="storage" defaultValue={p.storage} aria-label="ที่เก็บ" className={field}>
+          <select ref={storage} name="storage" defaultValue={p.storage} aria-label="ที่เก็บ" className={field}>
             <option value="fridge">🧊 ตู้เย็น</option>
             <option value="freezer">❄️ ฟรีซ</option>
           </select>
@@ -84,6 +98,7 @@ export function ItemRow(p: Props) {
           <button
             name="remove"
             value="1"
+            formNoValidate
             disabled={pending}
             onClick={(e) => {
               if (!confirm(`เอา ${p.name} ออกจากตู้?`)) e.preventDefault();

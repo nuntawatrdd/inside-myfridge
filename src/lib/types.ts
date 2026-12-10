@@ -29,6 +29,7 @@ export type Recipe = {
   area: string | null;
   image_url: string | null;
   instructions: string | null;
+  instructions_th?: string | null; // Thai steps for imported recipes (supabase/thai-instructions-*.sql)
 };
 
 // Extra data the engine needs to match imported (English) recipes.

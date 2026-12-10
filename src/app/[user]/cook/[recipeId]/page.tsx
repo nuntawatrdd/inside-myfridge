@@ -76,10 +76,19 @@ export default async function CookPage({ params, searchParams }: PageProps<"/[us
         </ul>
       </section>
 
-      {recipe.instructions && (
+      {(recipe.instructions_th || recipe.instructions) && (
         <section className={card}>
           <h2 className="mb-3 font-medium">วิธีทำ</h2>
-          <p className="whitespace-pre-line text-sm leading-relaxed text-ink-soft">{recipe.instructions}</p>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-ink-soft">
+            {recipe.instructions_th ?? recipe.instructions}
+          </p>
+          {/* Translations are machine-written: keep the original one tap away. */}
+          {recipe.instructions_th && recipe.instructions && (
+            <details className="mt-4 text-sm">
+              <summary className="cursor-pointer text-muted">ดูต้นฉบับภาษาอังกฤษ</summary>
+              <p className="mt-2 whitespace-pre-line leading-relaxed text-muted">{recipe.instructions}</p>
+            </details>
+          )}
         </section>
       )}
 

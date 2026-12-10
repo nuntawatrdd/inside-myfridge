@@ -1,4 +1,5 @@
 import { db } from "@/lib/supabase";
+import { selectAll } from "@/lib/select-all";
 import type { RecipeIngredient } from "@/lib/types";
 import { AliasChip, AliasForm, EquipmentToggle } from "./controls";
 
@@ -20,7 +21,7 @@ const norm = (s: string) => s.trim().toLowerCase();
 export default async function SettingsPage() {
   const [equipment, aliases, own, items] = await Promise.all([
     db.from("equipment").select("type"),
-    db.from("ingredient_aliases").select("thai, english").order("thai"),
+    selectAll<{ thai: string; english: string }>("ingredient_aliases", "thai, english", ["thai", "english"]),
     db.from("recipes").select("equipment, ingredients").eq("source", "own"),
     db.from("items").select("name").gt("qty", 0),
   ]);
@@ -37,7 +38,7 @@ export default async function SettingsPage() {
   ];
 
   const byThai = new Map<string, string[]>();
-  for (const { thai, english } of (aliases.data ?? []) as { thai: string; english: string }[]) {
+  for (const { thai, english } of aliases.data) {
     byThai.set(thai, [...(byThai.get(thai) ?? []), english]);
   }
 
